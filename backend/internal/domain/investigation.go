@@ -1,11 +1,11 @@
 package domain
 
 type Evidence struct {
-	Source      string
-	Description string
+	Source      string `json:"source"`
+	Description string `json:"description"`
 }
 
 type Report struct {
-	Summary  string
-	Evidence []Evidence
+	Summary  string     `json:"summary"`
+	Evidence []Evidence `json:"evidence"`
 }
