@@ -9,7 +9,7 @@ import (
 	"github.com/noranorab/sentinel-ai/backend/internal/api"
 	"github.com/noranorab/sentinel-ai/backend/internal/llm"
 	"github.com/noranorab/sentinel-ai/backend/internal/mcp/github"
-	"github.com/noranorab/sentinel-ai/backend/internal/mcp/metricsmock"
+	"github.com/noranorab/sentinel-ai/backend/internal/mcp/prometheus"
 	"github.com/noranorab/sentinel-ai/backend/internal/orchestrator"
 	"github.com/noranorab/sentinel-ai/backend/internal/store"
 )
@@ -34,7 +34,12 @@ func main() {
 		log.Fatalf("GITHUB_REPOSITORY must be in owner/repo format, got %q", repository)
 	}
 
-	metricsClient := metricsmock.New()
+	prometheusURL := os.Getenv("PROMETHEUS_URL")
+	if prometheusURL == "" {
+		prometheusURL = "https://demo.promlabs.com"
+	}
+
+	metricsClient := prometheus.New(prometheusURL)
 	githubClient := github.New(owner, repo, githubToken)
 	llmProvider := llm.NewOpenAIProvider(apiKey)
 
