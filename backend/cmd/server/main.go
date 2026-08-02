@@ -4,10 +4,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/noranorab/sentinel-ai/backend/internal/api"
 	"github.com/noranorab/sentinel-ai/backend/internal/llm"
-	"github.com/noranorab/sentinel-ai/backend/internal/mcp/githubmock"
+	"github.com/noranorab/sentinel-ai/backend/internal/mcp/github"
 	"github.com/noranorab/sentinel-ai/backend/internal/mcp/metricsmock"
 	"github.com/noranorab/sentinel-ai/backend/internal/orchestrator"
 	"github.com/noranorab/sentinel-ai/backend/internal/store"
@@ -19,8 +20,22 @@ func main() {
 		log.Fatal("OPENAI_API_KEY environment variable is required")
 	}
 
+	githubToken := os.Getenv("GITHUB_TOKEN")
+	if githubToken == "" {
+		log.Println("GITHUB_TOKEN not set — using unauthenticated GitHub API access (60 requests/hour, public repos only)")
+	}
+
+	repository := os.Getenv("GITHUB_REPOSITORY")
+	if repository == "" {
+		repository = "noranorab/sentinel-ai"
+	}
+	owner, repo, ok := strings.Cut(repository, "/")
+	if !ok {
+		log.Fatalf("GITHUB_REPOSITORY must be in owner/repo format, got %q", repository)
+	}
+
 	metricsClient := metricsmock.New()
-	githubClient := githubmock.New()
+	githubClient := github.New(owner, repo, githubToken)
 	llmProvider := llm.NewOpenAIProvider(apiKey)
 
 	orch := orchestrator.New(metricsClient, githubClient, llmProvider)
