@@ -1,13 +1,17 @@
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8081";
+import { BACKEND_URL, SESSION_COOKIE } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const backendResponse = await fetch(`${BACKEND_URL}/investigate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
   });
 

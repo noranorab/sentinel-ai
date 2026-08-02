@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/noranorab/sentinel-ai/backend/internal/api"
+	"github.com/noranorab/sentinel-ai/backend/internal/auth"
 	"github.com/noranorab/sentinel-ai/backend/internal/llm"
 	"github.com/noranorab/sentinel-ai/backend/internal/mcp/github"
 	"github.com/noranorab/sentinel-ai/backend/internal/mcp/prometheus"
@@ -45,7 +46,9 @@ func main() {
 
 	orch := orchestrator.New(metricsClient, githubClient, llmProvider)
 	incidents := store.NewIncidentStore()
-	mux := api.NewRouter(orch, incidents)
+	users := store.NewUserStore()
+	sessions := auth.NewSessionStore()
+	mux := api.NewRouter(orch, incidents, users, sessions)
 
 	addr := ":8081"
 	log.Printf("sentinel-ai backend listening on %s", addr)

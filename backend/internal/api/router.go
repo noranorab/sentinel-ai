@@ -6,16 +6,21 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/noranorab/sentinel-ai/backend/internal/auth"
 	"github.com/noranorab/sentinel-ai/backend/internal/orchestrator"
 	"github.com/noranorab/sentinel-ai/backend/internal/store"
 )
 
-func NewRouter(orch orchestrator.Orchestrator, incidents *store.IncidentStore) http.Handler {
+func NewRouter(orch orchestrator.Orchestrator, incidents *store.IncidentStore, users *store.UserStore, sessions *auth.SessionStore) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", healthHandler)
 	mux.HandleFunc("/investigate", investigateHandler(orch, incidents))
 	mux.HandleFunc("/incidents", incidentsHandler(incidents))
-	return withLogging(mux)
+	mux.HandleFunc("/auth/signup", signupHandler(users, sessions))
+	mux.HandleFunc("/auth/login", loginHandler(users, sessions))
+	mux.HandleFunc("/auth/logout", logoutHandler(sessions))
+	mux.HandleFunc("/auth/me", meHandler())
+	return withLogging(withOptionalAuth(users, sessions, mux))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

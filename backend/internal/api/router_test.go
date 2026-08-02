@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/noranorab/sentinel-ai/backend/internal/auth"
 	"github.com/noranorab/sentinel-ai/backend/internal/domain"
 	"github.com/noranorab/sentinel-ai/backend/internal/store"
 )
@@ -22,8 +23,12 @@ func (f *fakeOrchestrator) Investigate(ctx context.Context, question string) (do
 	return f.report, f.err
 }
 
+func newTestRouter(orch *fakeOrchestrator, incidents *store.IncidentStore) http.Handler {
+	return NewRouter(orch, incidents, store.NewUserStore(), auth.NewSessionStore())
+}
+
 func TestHealthHandler(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{}, store.NewIncidentStore())
 
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 	rec := httptest.NewRecorder()
@@ -44,7 +49,7 @@ func TestInvestigateHandler_Success(t *testing.T) {
 			{Source: "metrics", Tool: "get_latency", Data: map[string]any{"latency_ms": 100}},
 		},
 	}
-	mux := NewRouter(&fakeOrchestrator{report: report}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{report: report}, store.NewIncidentStore())
 
 	body, _ := json.Marshal(map[string]string{"question": "why?"})
 	req := httptest.NewRequest(http.MethodPost, "/investigate", bytes.NewReader(body))
@@ -65,7 +70,7 @@ func TestInvestigateHandler_Success(t *testing.T) {
 }
 
 func TestInvestigateHandler_MethodNotAllowed(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{}, store.NewIncidentStore())
 
 	req := httptest.NewRequest(http.MethodGet, "/investigate", nil)
 	rec := httptest.NewRecorder()
@@ -77,7 +82,7 @@ func TestInvestigateHandler_MethodNotAllowed(t *testing.T) {
 }
 
 func TestInvestigateHandler_InvalidBody(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{}, store.NewIncidentStore())
 
 	req := httptest.NewRequest(http.MethodPost, "/investigate", bytes.NewReader([]byte("not json")))
 	rec := httptest.NewRecorder()
@@ -89,7 +94,7 @@ func TestInvestigateHandler_InvalidBody(t *testing.T) {
 }
 
 func TestInvestigateHandler_EmptyQuestion(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{}, store.NewIncidentStore())
 
 	body, _ := json.Marshal(map[string]string{"question": ""})
 	req := httptest.NewRequest(http.MethodPost, "/investigate", bytes.NewReader(body))
@@ -102,7 +107,7 @@ func TestInvestigateHandler_EmptyQuestion(t *testing.T) {
 }
 
 func TestInvestigateHandler_OrchestratorError(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{err: errors.New("boom")}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{err: errors.New("boom")}, store.NewIncidentStore())
 
 	body, _ := json.Marshal(map[string]string{"question": "why?"})
 	req := httptest.NewRequest(http.MethodPost, "/investigate", bytes.NewReader(body))
@@ -119,7 +124,7 @@ func TestIncidentsHandler(t *testing.T) {
 	report := domain.Report{Summary: "test"}
 	incidents.Add("why?", report)
 
-	mux := NewRouter(&fakeOrchestrator{report: report}, incidents)
+	mux := newTestRouter(&fakeOrchestrator{report: report}, incidents)
 
 	req := httptest.NewRequest(http.MethodGet, "/incidents", nil)
 	rec := httptest.NewRecorder()
@@ -142,7 +147,7 @@ func TestIncidentsHandler(t *testing.T) {
 }
 
 func TestIncidentsHandler_MethodNotAllowed(t *testing.T) {
-	mux := NewRouter(&fakeOrchestrator{}, store.NewIncidentStore())
+	mux := newTestRouter(&fakeOrchestrator{}, store.NewIncidentStore())
 
 	req := httptest.NewRequest(http.MethodPost, "/incidents", nil)
 	rec := httptest.NewRecorder()
