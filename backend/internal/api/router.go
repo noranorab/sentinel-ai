@@ -10,12 +10,12 @@ import (
 	"github.com/noranorab/sentinel-ai/backend/internal/store"
 )
 
-func NewRouter(orch orchestrator.Orchestrator, incidents *store.IncidentStore) *http.ServeMux {
+func NewRouter(orch orchestrator.Orchestrator, incidents *store.IncidentStore) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", healthHandler)
 	mux.HandleFunc("/investigate", investigateHandler(orch, incidents))
 	mux.HandleFunc("/incidents", incidentsHandler(incidents))
-	return mux
+	return withLogging(mux)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
