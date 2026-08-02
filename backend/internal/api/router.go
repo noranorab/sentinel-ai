@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/noranorab/sentinel-ai/backend/internal/orchestrator"
+	"github.com/noranorab/sentinel-ai/backend/internal/store"
 )
 
-func NewRouter(orch orchestrator.Orchestrator) *http.ServeMux {
+func NewRouter(orch orchestrator.Orchestrator, incidents *store.IncidentStore) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", healthHandler)
-	mux.HandleFunc("/investigate", investigateHandler(orch))
+	mux.HandleFunc("/investigate", investigateHandler(orch, incidents))
+	mux.HandleFunc("/incidents", incidentsHandler(incidents))
 	return mux
 }
 
@@ -25,7 +27,7 @@ type investigateRequest struct {
 	Question string `json:"question"`
 }
 
-func investigateHandler(orch orchestrator.Orchestrator) http.HandlerFunc {
+func investigateHandler(orch orchestrator.Orchestrator, incidents *store.IncidentStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -51,7 +53,21 @@ func investigateHandler(orch orchestrator.Orchestrator) http.HandlerFunc {
 			return
 		}
 
+		incidents.Add(req.Question, report)
+
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(report)
+	}
+}
+
+func incidentsHandler(incidents *store.IncidentStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(incidents.List())
 	}
 }
