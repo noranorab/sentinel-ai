@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import type { Report } from "@/lib/types";
+import { humanize } from "@/lib/format";
+import { EvidenceValue } from "@/components/EvidenceValue";
+import { Markdown } from "@/components/Markdown";
 
 export default function Home() {
   const [question, setQuestion] = useState("");
@@ -9,7 +12,7 @@ export default function Home() {
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!question.trim()) return;
 
@@ -79,9 +82,9 @@ export default function Home() {
               <h2 className="text-lg font-semibold text-black dark:text-zinc-50">
                 Investigation Summary
               </h2>
-              <p className="mt-2 whitespace-pre-wrap text-zinc-700 dark:text-zinc-300">
-                {report.summary}
-              </p>
+              <div className="mt-2 flex flex-col gap-3 text-zinc-700 dark:text-zinc-300">
+                <Markdown>{report.summary}</Markdown>
+              </div>
             </div>
 
             <div>
@@ -92,12 +95,17 @@ export default function Home() {
                 {report.evidence.map((item, i) => (
                   <li
                     key={i}
-                    className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm text-black dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
+                    className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900"
                   >
-                    <span className="mr-2 rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium uppercase text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                      {item.source}
-                    </span>
-                    {item.description}
+                    <div className="mb-2 flex items-center gap-2">
+                      <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium uppercase text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                        {item.source}
+                      </span>
+                      <span className="text-sm font-medium text-black dark:text-zinc-50">
+                        {humanize(item.tool)}
+                      </span>
+                    </div>
+                    <EvidenceValue value={item.data} />
                   </li>
                 ))}
               </ul>

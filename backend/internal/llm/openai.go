@@ -80,9 +80,9 @@ func (p *OpenAIProvider) GenerateReport(ctx context.Context, question string, ev
 
 func buildPrompt(question string, evidence []domain.Evidence) string {
 	var b strings.Builder
-	b.WriteString("Question: " + question + "\n\nEvidence:\n")
+	fmt.Fprintf(&b, "Question: %s\n\nEvidence:\n", question)
 	for _, e := range evidence {
-		b.WriteString(fmt.Sprintf("- [%s] %s\n", e.Source, e.Description))
+		fmt.Fprintf(&b, "- [%s] %s: %+v\n", e.Source, e.Tool, e.Data)
 	}
 	return b.String()
 }

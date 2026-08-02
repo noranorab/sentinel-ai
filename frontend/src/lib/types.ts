@@ -1,6 +1,7 @@
 export type Evidence = {
   source: string;
-  description: string;
+  tool: string;
+  data: Record<string, unknown>;
 };
 
 export type Report = {

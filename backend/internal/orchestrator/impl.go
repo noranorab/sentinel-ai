@@ -66,8 +66,9 @@ func collectFromClient(ctx context.Context, client mcp.Client, source string) ([
 			return nil, fmt.Errorf("execute %s tool %s: %w", source, tool.Name, err)
 		}
 		evidence = append(evidence, domain.Evidence{
-			Source:      source,
-			Description: fmt.Sprintf("%s: %+v", tool.Name, result.Content),
+			Source: source,
+			Tool:   tool.Name,
+			Data:   result.Content,
 		})
 	}
 
